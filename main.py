@@ -1,18 +1,17 @@
 from fastapi import FastAPI,HTTPException
 from pydantic import BaseModel,Field
-from uuid import UUID, uuid4
 
 app = FastAPI()
 
+tickets = []
+
 class Ticket(BaseModel):
-    id:UUID = uuid4()
+    id:int = Field(default=len(tickets)+1)
     customer_name:str
     title:str
     description:str = Field(min_length=5)
     priority:str
-    status:str = "open"
-
-tickets = []
+    status:str = Field(default="open")
 
 @app.post("/tickets")
 def post_ticket(ticket:Ticket):
@@ -31,3 +30,9 @@ def get_tickets(status:str=None,priority:str=None):
             result.append(t)
     return result
 
+@app.get("/tickets/{ticket_id}")
+def get_ticket(ticket_id:int):
+    result = [ticket for ticket in tickets if ticket.id == ticket_id]
+    if not result:
+        raise HTTPException(status_code=404,detail="Ticket not found")
+    return result
