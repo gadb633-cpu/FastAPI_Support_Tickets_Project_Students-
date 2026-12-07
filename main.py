@@ -1,5 +1,6 @@
 from fastapi import FastAPI,HTTPException
 from pydantic import BaseModel,Field
+from helper_func import get_ticket_id,check_status_in_list
 
 app = FastAPI()
 
@@ -29,22 +30,25 @@ def post_ticket(ticket:Ticket):
 def get_tickets(status:str=None,priority:str=None):
     result = []
     for t in tickets:
-        if t.status == status or t.priority == priority:
+        if status == None and priority == None:
+            result.append(t)
+        elif t.status == status or t.priority == priority:
             result.append(t)
     return result
 
 @app.get("/tickets/{ticket_id}")
 def get_ticket(ticket_id:int):
-    result = [ticket for ticket in tickets if ticket.id == ticket_id]
+    result = get_ticket_id(ticket_id,tickets)
     if not result:
         raise HTTPException(status_code=404,detail="Ticket not found")
     return result
 
 @app.patch("/tickets/{ticket_id}/status")
 def update_status(ticket_id:int,status:Status):
-    if status.status.upper() not in ["IN_PROGRESS","CLOSED","OPEN"]:
+    if not check_status_in_list(status):
         raise HTTPException(status_code=422,detail="not in [IN_PROGRESS,CLOSED,OPEN]")
-    for ticket in tickets:
+    ticket= get_ticket_id(ticket_id,tickets)
+    if ticket:
         if ticket.status == "CLOSED":
             raise HTTPException(status_code=409,detail="it's closed")
         if ticket.status == "IN_PROGRESS":
@@ -56,11 +60,12 @@ def update_status(ticket_id:int,status:Status):
 
 @app.delete("/tickets/{ticket_id}",status_code=204)
 def delete_ticket(ticket_id:int):
-    for ticket in tickets:
-        if ticket.id == ticket_id:
-            if ticket.status == "CLOSED":
-                tickets.remove(ticket)
-                return
-            else:
-                raise HTTPException(status_code=409,detail="it's not CLOSED!!")
-    raise HTTPException(status_code=404,detail="not found!!")        
+    ticket = get_ticket_id(ticket_id,tickets)
+    if ticket:
+        if ticket.status == "CLOSED":
+            tickets.remove(ticket)
+            return
+        else:
+            raise HTTPException(status_code=409,detail="it's not CLOSED!!")
+    raise HTTPException(status_code=404,detail="not found!!")     
+
