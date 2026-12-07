@@ -53,3 +53,14 @@ def update_status(ticket_id:int,status:Status):
         else:
             ticket.status = status.status  
             return ticket.status   
+
+@app.delete("/tickets/{ticket_id}",status_code=204)
+def delete_ticket(ticket_id:int):
+    for ticket in tickets:
+        if ticket.id == ticket_id:
+            if ticket.status == "CLOSED":
+                tickets.remove(ticket)
+                return
+            else:
+                raise HTTPException(status_code=409,detail="it's not CLOSED!!")
+    raise HTTPException(status_code=404,detail="not found!!")        
