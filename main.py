@@ -22,3 +22,12 @@ def post_ticket(ticket:Ticket):
         raise HTTPException(status_code=422,detail="jost in [MEDIUM,LOW, HIGH] !!")
     tickets.append(ticket)
     return tickets
+
+@app.get("/tickets")
+def get_tickets(status:str=None,priority:str=None):
+    result = []
+    for t in tickets:
+        if t.status == status or t.priority == priority:
+            result.append(t)
+    return result
+
