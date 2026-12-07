@@ -11,13 +11,16 @@ class Ticket(BaseModel):
     title:str
     description:str = Field(min_length=5)
     priority:str
-    status:str = Field(default="open")
+    status:str = Field(default="OPEN")
+
+class Status(BaseModel):
+    status:str
 
 @app.post("/tickets")
 def post_ticket(ticket:Ticket):
     if ticket.customer_name=="" or  ticket.title=="":
         raise HTTPException(status_code=422,detail="can't be empty!!")
-    if ticket.priority not in ["MEDIUM","LOW","HIGH"]:
+    if ticket.priority.upper() not in ["MEDIUM","LOW","HIGH"]:
         raise HTTPException(status_code=422,detail="jost in [MEDIUM,LOW, HIGH] !!")
     tickets.append(ticket)
     return tickets
@@ -36,3 +39,17 @@ def get_ticket(ticket_id:int):
     if not result:
         raise HTTPException(status_code=404,detail="Ticket not found")
     return result
+
+@app.patch("/tickets/{ticket_id}/status")
+def update_status(ticket_id:int,status:Status):
+    if status.status.upper() not in ["IN_PROGRESS","CLOSED","OPEN"]:
+        raise HTTPException(status_code=422,detail="not in [IN_PROGRESS,CLOSED,OPEN]")
+    for ticket in tickets:
+        if ticket.status == "CLOSED":
+            raise HTTPException(status_code=409,detail="it's closed")
+        if ticket.status == "IN_PROGRESS":
+            if status.status == "OPEN":
+                raise HTTPException(status_code=409,detail="jost for CLOSED!!")
+        else:
+            ticket.status = status.status  
+            return ticket.status   
