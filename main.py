@@ -1,8 +1,32 @@
-from fastapi import FastAPI,HTTPException
+import logging
+from fastapi import FastAPI,HTTPException,Request
 from pydantic import BaseModel,Field
 from helper_func import get_ticket_id,check_status_in_list,calculate_summary,change_status
+from starlette.middleware.base import BaseHTTPMiddleware
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s")
+logger = logging.getLogger(__name__)
 
 app = FastAPI()
+
+class LoggingMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        client_ip = request.client.host
+        method = request.method
+        url = request.url.path
+
+        logger.info(f"Request: {method} {url} from {client_ip}")
+
+        response = await call_next(request)
+
+        status_code = response.status_code
+        logger.info(f"Response: {method} {url} returned {status_code} to {client_ip}")
+
+        return response
+
+app.add_middleware(LoggingMiddleware)
 
 tickets = []
 total = {
@@ -24,7 +48,7 @@ class Status(BaseModel):
     status:str
 
 @app.post("/tickets",status_code=201)
-def post_ticket(ticket:Ticket):
+async def post_ticket(ticket:Ticket):
     if ticket.customer_name=="" or  ticket.title=="":
         raise HTTPException(status_code=422,detail="can't be empty!!")
     if ticket.priority.upper() not in ["MEDIUM","LOW","HIGH"]:
@@ -34,11 +58,11 @@ def post_ticket(ticket:Ticket):
     return tickets
 
 @app.get("/tickets/summary")
-def get_summary():
+async def get_summary():
     return total
 
 @app.get("/tickets")
-def get_tickets(status:str=None,priority:str=None):
+async def get_tickets(status:str=None,priority:str=None):
     result = []
     for t in tickets:
         if status == None and priority == None:
@@ -48,14 +72,14 @@ def get_tickets(status:str=None,priority:str=None):
     return result
 
 @app.get("/tickets/{ticket_id}")
-def get_ticket(ticket_id:int):
+async def get_ticket(ticket_id:int):
     result = get_ticket_id(ticket_id,tickets)
     if not result:
         raise HTTPException(status_code=404,detail="Ticket not found")
     return result
 
 @app.patch("/tickets/{ticket_id}/status")
-def update_status(ticket_id:int,status:Status):
+async def update_status(ticket_id:int,status:Status):
     if status.status.upper() not in ["IN_PROGRESS","CLOSED","OPEN"]:
         raise HTTPException(status_code=422,detail="not in [IN_PROGRESS,CLOSED,OPEN]")
     ticket= get_ticket_id(ticket_id,tickets)
@@ -71,7 +95,7 @@ def update_status(ticket_id:int,status:Status):
             return ticket.status 
 
 @app.delete("/tickets/{ticket_id}",status_code=204)
-def delete_ticket(ticket_id:int):
+async def delete_ticket(ticket_id:int):
     ticket = get_ticket_id(ticket_id,tickets)
     if ticket:
         if ticket.status == "CLOSED":
