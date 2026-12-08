@@ -28,7 +28,7 @@ def post_ticket(ticket:Ticket):
     if ticket.customer_name=="" or  ticket.title=="":
         raise HTTPException(status_code=422,detail="can't be empty!!")
     if ticket.priority.upper() not in ["MEDIUM","LOW","HIGH"]:
-        raise HTTPException(status_code=422,detail="jost in [MEDIUM,LOW, HIGH] !!")
+        raise HTTPException(status_code=422,detail="just in [MEDIUM,LOW, HIGH] !!")
     tickets.append(ticket)
     calculate_summary(total,ticket)
     return tickets
