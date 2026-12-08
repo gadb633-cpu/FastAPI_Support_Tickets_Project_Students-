@@ -33,7 +33,7 @@ Describe how to use the project here.
 #### Get all items
 
 ```http
-GET /api/items
+GET /tickets
 ```
 
 | Parameter | Type     | Description                |
